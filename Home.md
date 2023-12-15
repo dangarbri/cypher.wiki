@@ -101,3 +101,109 @@ Given a list of ciphertexts, find the one "encrypted" with single byte xor.
 I didn't like the idea of making cypher process a bunch of different ciphertexts in the program.
 It's meant to perform specific tasks. Though maybe a `find` subcommand could be good in the future.
 For now, this is what the `analyze` command is for. It takes a given cyphertext, performs some tests, and returns a score.
+
+```
+$ for i in $(cat 4.txt); do
+> echo $i
+> cypher analyze hex:$i
+> echo ---------------------
+> done > analysis
+
+$ head analysis
+0e3647e8592d35514a081243582536ed3de6734059001e3f535ce6271032
+English         | 0.0500
+Single Byte Xor | 0.3500
+ECB128          | 0.0000
+ECB256          | 0.0000
+---------------------
+
+$ # Manually review the results / script something to find the highest score for Single Byte Xor
+7b5a4215415d544115415d5015455447414c155c46155f4058455c5b523f
+English         | 0.2500
+Single Byte Xor | 0.6500
+ECB128          | 0.0000
+ECB256          | 0.0000
+---------------------
+
+$ cypher crack sbx hex:7b5a4215415d544115415d5015455447414c155c46155f4058455c5b523f
+Potential Keys:
+  0x35 | Score 0.65 | Message: Now that the party is jumping
+
+  0x29 | Score 0.55 | Message: Rsk<ht}h<hty<l}nhe<uo<viqlur{
+  0x08 | Score 0.50 | Message: sRJIU\IIUXM\OIDTNWHPMTSZ7
+  0x0E | Score 0.50 | Message: uTLSZOS^ZIOBHNVKRU\1
+  0x15 | Score 0.50 | Message: nOW
+```
+
+## Challenge 5 - Repeating key xor
+
+Subcommand `rbx` under `xor` works for this. `rbx` stands for repeating byte xor, which i suppose sounds like the same as single byte xor.
+I could change it, but I've already ingrained `rbx` as meaning this repeating key operation in my mind, so I'll allow it to stay.
+
+```
+$ cypher xor rbx ICE "Burning 'em, if you ain't quick and nimble"
+0b3637272a2b2e63622c2e69692a23693a2a3c6324202d623d63343c2a26226324272765272a282b2f20
+```
+
+## Challenge 6 - Break repeating key xor
+
+This one was hard thanks to having to turn rows into columns and do a lot of weird indexing so that every byte xor'd with a specific byte of the key is all lined up.
+It's a hard programming task in general, and even harder in C.
+According to valgrind, I've done this successfully without any memory leaks or out of bounds reads!
+(Well except for a leak I have with the base64 decoding which I'm not sure is my own fault or openssl's)
+
+Along with the `hex:` and `base64:` prefixes, there's also `file:` to use the file's contents as the input and `file.b64:` to read the file, base64 decode it, and use that as the input.
+For this challenge, a base64 encoded file is provided.
+
+```
+$ cypher crack rbx file.b64:6.txt
+Found 5 potential keys
+0:   29 Bytes -> hex:5465726d696e61746f7220583a204272696e6720746865206e6f697365
+1:   38 Bytes -> hex:722669694e6f2074754f692a724f214e686920726e206e686948442020206369216868686874
+2:   13 Bytes -> hex:746f206953696972696e217448
+3:    9 Bytes -> hex:204f20694f206e6e6f
+4:   16 Bytes -> hex:726968216f696f49206e6e69204e6e26
+
+$ cypher print hex:5465726d696e61746f7220583a204272696e6720746865206e6f697365
+Terminator X: Bring the noise 
+```
+
+## Challenge 7 - AES in ECB mode
+
+This is implemented using openssl's EVP (envelope) interface.
+
+```
+$ cypher decrypt aes-128-ecb "YELLOW SUBMARINE" file.b64:7.txt
+I'm back and I'm ringin' the bell 
+A rockin' on the mike while the fly girls yell 
+In ecstasy in the back of me 
+Well that's my DJ Deshay cuttin' all them Z's 
+Hittin' hard and the girlies goin' crazy 
+Vanilla's on the mike, man I'm not lazy. 
+...
+```
+
+## Challenge 8 - Detect AES in ECB
+
+This is another analyzer task. Same steps as detecting single byte xor, but look at the ECB128 row.
+I'm actually not sure if I got this one right. The message doesn't decrypt with "YELLOW SUBMARINE" but maybe that's on purpose so you can't just attempt to decrypt the message to solve this one.
+
+The ciphertext below has a score of 0.3 for the ECB128 analyzer, all others have a score of 0 so I assume its correct.
+
+```
+$ for cipher in $(cat 8.txt); do
+> echo $cipher
+> cypher analyze base64:$cipher
+> echo --------------------
+> done > analysis
+
+# Manually review analysis file.
+d880619740a8a19b7840a8a31c810a3d08649af70dc06f4fd5d2d69c744cd283e2dd052f6b641dbf9d11b0348542bb5708649af70dc06f4fd5d2d69c744cd2839475c9dfdbc1d46597949d9c7e82bf5a08649af70dc06
+f4fd5d2d69c744cd28397a93eab8d6aecd566489154789a6b0308649af70dc06f4fd5d2d69c744cd283d403180c98c8f6db1f2a3f9c4040deb0ab51b29933f2c123c58386b06fba186a
+English         | 0.2500
+Single Byte Xor | 0.3500
+ECB128          | 0.3000
+ECB256          | 0.0000
+--------------------
+```
+
