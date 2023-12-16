@@ -207,3 +207,21 @@ ECB256          | 0.0000
 --------------------
 ```
 
+## Challenges 9 and 10 - Implement PKCS padding and CBC mode
+
+PKCS padding is implemented internally, but there's no functions to expose it as I don't find it particularly useful as a cli tool.
+However you can see below that the result is unpadded.
+
+```bash
+# Create test file
+$ echo "Hello" > test
+# Encrypt with openssl, cypher doesn't have encryption capabilities via CLI at the time of writing
+$ openssl enc -e -aes-128-cbc -K 59454c4c4f57205355424d4152494e45 -iv 59454c4c4f57205355424d4152494e45 -in test -out test.enc
+# Show that the data is encrypted
+$ cat test.enc
+���'Y�bc�
+         ��9�$ 
+# Decrypt with cipher
+$ cypher decrypt aes-128-cbc "YELLOW SUBMARINE" "YELLOW SUBMARINE" file:test.enc
+Hello
+```
