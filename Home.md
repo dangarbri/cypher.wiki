@@ -225,3 +225,27 @@ $ cat test.enc
 $ cypher decrypt aes-128-cbc "YELLOW SUBMARINE" "YELLOW SUBMARINE" file:test.enc
 Hello
 ```
+
+## Challenge 11 - An ECB/CBC detection oracle
+
+`encryption_oracle` is a program that encrypts user input under a random key.
+It randomly decides to encrypt via ECB mode or CBC mode.
+`cypher` can analyze this program's output to determine which mode of encryption is being used.
+
+```bash
+$ ./encryption_oracle aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | cypher analyze base64:-
+English         | 0.0000
+Single Byte Xor | 0.3000
+ECB128          | 0.0000 <-- CBC mode detected
+ECB256          | 0.0000
+$ ./encryption_oracle aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | cypher analyze base64:-
+English         | 0.0000
+Single Byte Xor | 0.4000
+ECB128          | 0.0500 <--- ECB mode detected
+ECB256          | 0.0000
+```
+
+An explanation may be in order here.
+The score for ECB detection is done by analyzing the number of duplicate ciphertext blocks.
+By encrypting the string of a's (exactly 32), then ECB mode encryption will produce 2 identical blocks, which will result in a score of 0.05.
+(5 points for each duplicate block found)
