@@ -250,7 +250,7 @@ The score for ECB detection is done by analyzing the number of duplicate ciphert
 By encrypting the string of a's (exactly 32), then ECB mode encryption will produce 2 identical blocks, which will result in a score of 0.05.
 (5 points for each duplicate block found)
 
-## Challenge 12 - Byte-at-a-time ECB decryption (Simple)
+## Challenge 12/14 - Byte-at-a-time ECB decryption
 
 ecbleak targets the case where user input is ECB encrypted with some unknown data appended on to it.
 If we have access to the program/mechanism that encrypts plaintext, then we can repeatedly send some malicious
@@ -266,6 +266,8 @@ In theory, this could be a shell script that passes along the requests to an htt
 This makes the algorithm usable for almost any ECB encryption program
 
 Some limitations, this implementation runs via shell commands, so it can't decrypt certain bytes (i.e. ", or 0x00, and other special characters interpreted by the shell). A workaround could be to include some encoding and let the target program/shell script convert the encoded bytes into whatever format they need to be.
+
+Also, the implementation solves challenges 12 and 14, as it scans the ciphertext to search for the block that we control, and works from there.
 
 ```bash
 $ cypher crack ecbleak "./ecb_leak \"12345678901234561234FUZZ\"" 2>/dev/null
