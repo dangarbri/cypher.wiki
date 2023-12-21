@@ -249,3 +249,30 @@ An explanation may be in order here.
 The score for ECB detection is done by analyzing the number of duplicate ciphertext blocks.
 By encrypting the string of a's (exactly 32), then ECB mode encryption will produce 2 identical blocks, which will result in a score of 0.05.
 (5 points for each duplicate block found)
+
+## Challenge 12 - Byte-at-a-time ECB decryption (Simple)
+
+ecbleak targets the case where user input is ECB encrypted with some unknown data appended on to it.
+If we have access to the program/mechanism that encrypts plaintext, then we can repeatedly send some malicious
+plaintext blocks to determine unknown text.
+
+The `ecbleak` cracker implements this algorithm which creates a block that is one byte short. This will include one byte
+of the unknown plaintext in the block, then it replaces the missing byte with a value of 0-255 until it gets a matching
+ciphertext block. Then we know what the unknown byte was. The next one will be 2 bytes short, and it repeats this process.
+
+The `ecbleak` cracker is BYOP (bring your own program). `ecb_leak` is a demo program that encrypts command line arguments.
+`cypher` will replace the text "FUZZ" with the data it wants to send to the encryption program.
+In theory, this could be a shell script that passes along the requests to an http server, or another program.
+This makes the algorithm usable for almost any ECB encryption program
+
+Some limitations, this implementation runs via shell commands, so it can't decrypt certain bytes (i.e. ", or 0x00, and other special characters interpreted by the shell). A workaround could be to include some encoding and let the target program/shell script convert the encoded bytes into whatever format they need to be.
+
+```bash
+$ cypher crack ecbleak "./ecb_leak \"12345678901234561234FUZZ\"" 2>/dev/null
+Our input cross two blocks when we insert 13 bytes
+Determined block size to be 16 at offset 16
+Message: Rollin' in my 5.0
+With my rag-top down so my hair can blow
+The girlies on standby waving just to say hi
+Did you stop? No, I just drove by
+```
